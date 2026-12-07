@@ -1,0 +1,21 @@
+meta {
+  name: Create Todo
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/todos
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "title": "Example todo",
+    "completed": false
+  }
+}

@@ -1,0 +1,33 @@
+meta {
+  name: Refresh Token
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/auth/refresh
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "refreshToken": "{{refreshToken}}"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() >= 200 && res.getStatus() < 300) {
+    const body = res.getBody();
+    if (!body || !body.accessToken || !body.refreshToken) {
+      throw new Error("Refresh response did not contain accessToken and refreshToken.");
+    }
+
+    bru.setEnvVar("accessToken", body.accessToken);
+    bru.setEnvVar("refreshToken", body.refreshToken);
+  }
+}

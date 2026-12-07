@@ -1,0 +1,22 @@
+meta {
+  name: Create Tenant User
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/tenant-users
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "member@example.com",
+    "password": "change-this-password",
+    "role": "MEMBER"
+  }
+}

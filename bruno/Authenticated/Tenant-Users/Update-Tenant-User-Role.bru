@@ -1,0 +1,20 @@
+meta {
+  name: Update Tenant User Role
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/tenant-users/{{userId}}/role
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "role": "TENANT_ADMIN"
+  }
+}

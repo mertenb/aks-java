@@ -1,0 +1,13 @@
+meta {
+  name: Platform Admin
+  seq: 1
+}
+
+script:pre-request {
+  const accessToken = bru.getEnvVar("accessToken");
+  if (typeof accessToken !== "string" || accessToken.trim() === "") {
+    throw new Error("No access token found. Run Authentication > Login first.");
+  }
+
+  req.setHeader("Authorization", "Bearer " + accessToken);
+}

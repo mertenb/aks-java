@@ -1,0 +1,9 @@
+package de.berckemeyer.j25.aks.auth;
+
+public record TokenResponse(
+        String accessToken,
+        String tokenType,
+        long expiresIn,
+        String refreshToken,
+        long refreshExpiresIn) {
+}

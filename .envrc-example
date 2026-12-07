@@ -1,0 +1,20 @@
+# Copy this file to .env and replace the placeholder values.
+# PostgreSQL database and application schema
+export POSTGRES_DB=aks
+export POSTGRES_SCHEMA=app
+
+# PostgreSQL runtime role
+export POSTGRES_USER=aks_app
+export POSTGRES_PASSWORD=replace-with-aks-app-password
+
+# Separate role used by Flyway
+export POSTGRES_MIGRATION_USER=aks_migrator
+export POSTGRES_MIGRATION_PASSWORD=replace-with-aks-migrator-password
+
+# Base64-encoded secret with at least 32 bytes; generate with: openssl rand -base64 32
+export JWT_SECRET=         replace with output from following call: <openssl rand -base64 32>
+export JWT_ISSUER=aks
+
+# Optional: set both values to bootstrap the platform admin on first startup
+export PLATFORM_ADMIN_EMAIL=
+export PLATFORM_ADMIN_PASSWORD=
