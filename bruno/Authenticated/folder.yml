@@ -1,0 +1,38 @@
+info:
+  name: Authenticated
+  type: folder
+  seq: 2
+
+request:
+  auth: inherit
+  scripts:
+    - type: before-request
+      code: |-
+        const axios = require("axios");
+
+        const baseUrl = bru.getEnvVar("baseUrl");
+        const refreshToken = bru.getEnvVar("refreshToken");
+        const tokenExpiry = Number(bru.getEnvVar("expiresIn") || 0);
+
+        // Prüfen, ob ein Refresh Token existiert und das Access Token in < 30 Sek. abläuft
+        if (refreshToken && Date.now() > (tokenExpiry - 30000)) {
+          try {
+            const response = await axios.post(`${baseUrl}/auth/refresh`, {
+              refreshToken: refreshToken // Passe Payload/Header an deine API an
+            });
+
+            if (response.data && response.data.accessToken) {
+              bru.setEnvVar("accessToken", response.data.accessToken);
+              
+              // Falls die API auch ein neues Refresh Token ausgibt (Token Rotation):
+              if (response.data.refreshToken) {
+                bru.setEnvVar("refreshToken", response.data.refreshToken);
+              }
+
+              const expiresInMs = (response.data.expiresIn || 900) * 1000;
+              bru.setEnvVar("tokenExpiry", Date.now() + expiresInMs);
+            }
+          } catch (error) {
+            console.error("Token-Refresh fehlgeschlagen:", error.message);
+          }
+        }

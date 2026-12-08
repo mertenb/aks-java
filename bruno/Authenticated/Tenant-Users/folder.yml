@@ -1,0 +1,15 @@
+info:
+  name: Tenant Users
+  type: folder
+  seq: 2
+
+request:
+  scripts:
+    - type: before-request
+      code: |-
+        const accessToken = bru.getEnvVar("accessToken");
+        if (typeof accessToken !== "string" || accessToken.trim() === "") {
+          throw new Error("No access token found. Run Authentication > Login first.");
+        }
+
+        req.setHeader("Authorization", "Bearer " + accessToken);

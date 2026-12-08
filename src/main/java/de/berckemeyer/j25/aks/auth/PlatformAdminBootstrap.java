@@ -2,6 +2,8 @@ package de.berckemeyer.j25.aks.auth;
 
 import java.util.Locale;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -13,6 +15,8 @@ import de.berckemeyer.j25.aks.user.UserRepository;
 
 @Component
 public class PlatformAdminBootstrap implements ApplicationRunner {
+    private static final Logger logger = LoggerFactory.getLogger(PlatformAdminBootstrap.class);
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final String email;
@@ -51,6 +55,7 @@ public class PlatformAdminBootstrap implements ApplicationRunner {
             User platformAdmin = new User(normalizedEmail, passwordEncoder.encode(password));
             platformAdmin.setPlatformAdmin(true);
             userRepository.save(platformAdmin);
+            logger.info("Created platform admin account for {}", normalizedEmail);
         } else if (!user.isPlatformAdmin()) {
             throw new IllegalStateException("The configured platform-admin email belongs to a non-admin user");
         }

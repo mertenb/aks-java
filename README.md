@@ -9,12 +9,30 @@ Datenbankname und Anwendungsschema werden über `POSTGRES_DB` und `POSTGRES_SCHE
 - `aks_migrator`: Eigentümer des Schemas und der Migrationstabellen; nur für Flyway
 - `aks_app`: Laufzeitrolle ohne `SUPERUSER`, `BYPASSRLS`, Eigentümerschaft an Anwendungstabellen oder Mitgliedschaft in `aks_migrator`
 
-Diese Trennung ist erforderlich: PostgreSQL-Superuser und Rollen mit `BYPASSRLS` umgehen RLS. Beispiel für eine neue Datenbank (Passwörter sicher und individuell setzen):
+Diese Trennung ist erforderlich: PostgreSQL-Superuser und Rollen mit `BYPASSRLS` umgehen RLS.
+
+### PostgreSQL initial einrichten
+
+Für eine neue, leere Installation zuerst als PostgreSQL-Administrator mit der Wartungsdatenbank verbinden und Datenbank sowie Rollen anlegen:
+
+```bash
+psql -d postgres
+```
 
 ```sql
-CREATE ROLE aks_migrator LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '...';
-CREATE ROLE aks_app LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '...';
+CREATE ROLE aks_migrator LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'EIGENES_MIGRATOR_PASSWORT';
+CREATE ROLE aks_app LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'EIGENES_APP_PASSWORT';
+CREATE DATABASE aks;
 GRANT CONNECT ON DATABASE aks TO aks_migrator, aks_app;
+```
+
+Die Beispielpasswörter durch eigene starke Passwörter ersetzen. Danach mit der neuen Datenbank verbinden und Anwendungsschema sowie Berechtigungen einrichten:
+
+```bash
+psql -d aks
+```
+
+```sql
 CREATE SCHEMA app AUTHORIZATION aks_migrator;
 GRANT USAGE ON SCHEMA app TO aks_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE aks_migrator IN SCHEMA app
@@ -23,7 +41,20 @@ ALTER DEFAULT PRIVILEGES FOR ROLE aks_migrator IN SCHEMA app
   GRANT USAGE, SELECT ON SEQUENCES TO aks_app;
 ```
 
-Da die Anwendung noch nicht live ist, beginnen die Migrationen mit einem leeren Schema. Flyway legt das vollständige Schema in `V1` an; `V2` ergänzt ausschließlich PostgreSQL-RLS. Es gibt keine Datenübernahme aus früheren Migrationen.
+Anschließend die Zugangsdaten in `.env` eintragen und die Anwendung starten. Beim ersten Start führt Flyway automatisch `V1` aus und erstellt das gemeinsame Schema einschließlich Refresh-Token-Tabelle; PostgreSQL führt außerdem `V2` für RLS aus. Die Tabellen werden nicht manuell angelegt.
+
+Kopiere die versionierte `.envrc-example` einmalig als `.env` ins Repository-Root und ersetze die Platzhalter. `.env` ist von Git ausgeschlossen. Spring Boot lädt `.env` nicht automatisch. Für einen Terminalstart müssen die Werte zuerst exportiert werden:
+
+```sh
+cp .envrc-example .env
+# .env bearbeiten und Passwörter sowie JWT_SECRET setzen
+set -a
+. ./.env
+set +a
+./mvnw spring-boot:run
+```
+
+Setze in `.env` die Passwörter der PostgreSQL-Rollen. `JWT_SECRET` muss ein Base64-kodierter Schlüssel mit mindestens 32 Bytes sein; generiere einen Wert mit `openssl rand -base64 32`. Access-Tokens werden mit HS256 signiert und laufen nach 15 Minuten ab; Refresh-Tokens laufen nach 30 Tagen ab. Nur `POST /api/auth/token` und `POST /api/auth/refresh` sind öffentlich; alle übrigen API-Endpunkte benötigen ein gültiges Bearer-JWT.
 
 Falls noch das frühere Schema `aks` oder eine vorherige Installation im Schema `app` existiert, kann ein Datenbank-Admin die Schemas einmalig neu anlegen. **Das löscht alle Objekte und Daten in beiden Schemas:**
 
@@ -46,18 +77,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE aks_migrator IN SCHEMA app
 
 Das Schema darf nicht der Laufzeitrolle `aks_app` gehören.
 
-Kopiere die versionierte `.env-example` einmalig als `.env` ins Repository-Root und ersetze die Platzhalter. `.env` ist von Git ausgeschlossen. Spring Boot lädt `.env` nicht automatisch. Für einen Terminalstart müssen die Werte zuerst exportiert werden:
-
-```sh
-cp .env-example .env
-# .env bearbeiten und Passwörter sowie JWT_SECRET setzen
-set -a
-. ./.env
-set +a
-./mvnw spring-boot:run
-```
-
-Setze in `.env` die Passwörter der PostgreSQL-Rollen. `JWT_SECRET` muss ein Base64-kodierter Schlüssel mit mindestens 32 Bytes sein; generiere einen Wert mit `openssl rand -base64 32`. Access-Tokens werden mit HS256 signiert und laufen nach 15 Minuten ab; Refresh-Tokens laufen nach 30 Tagen ab. Nur `POST /api/auth/token` und `POST /api/auth/refresh` sind öffentlich; alle übrigen API-Endpunkte benötigen ein gültiges Bearer-JWT.
 
 ## Plattform-Admin und Start
 
