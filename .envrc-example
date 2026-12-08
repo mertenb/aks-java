@@ -16,5 +16,5 @@ export JWT_SECRET=         replace with output from following call: <openssl ran
 export JWT_ISSUER=aks
 
 # Optional: set both values to bootstrap the platform admin on first startup
-export PLATFORM_ADMIN_EMAIL=
-export PLATFORM_ADMIN_PASSWORD=
+# export PLATFORM_ADMIN_EMAIL=
+# export PLATFORM_ADMIN_PASSWORD=

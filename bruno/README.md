@@ -1,11 +1,8 @@
 # AKS API - Bruno
 
-Diese Collection enthält alle REST-Endpunkte der AKS-API. Öffne in Bruno **Open Collection** und wähle den Ordner `bruno` aus. Importiere nicht die Datei `bruno.json`: Sie ist die Collection-Konfiguration, keine Environment-Datei. Bruno lädt beim Öffnen des Ordners die Environment aus `environments/local.bru`; `local` ist als Standard-Environment gesetzt.
+Diese Collection enthält alle REST-Endpunkte der AKS-API. Öffne in Bruno **Open Collection** und wähle den Ordner `bruno` aus. Importiere nicht die Datei `bruno.json`: Sie ist die Collection-Konfiguration, keine Environment-Datei. Bruno lädt beim Öffnen des Ordners die Environment aus `environments/local.yml`; `local` ist als Standard-Environment gesetzt.
 
-Für den separaten Environment-Import (Bruno 4.3.0) wähle `local-environment.example.json`. Die Datei `local-environment.json` ist für lokale, nicht zu versionierende Werte vorgesehen und wird deshalb von Git ignoriert.
-
-Ein importiertes Environment wie `local copy` ist eine eigene Kopie. Secret-Werte werden nicht aus der JSON-Datei übernommen: Trage `loginPassword` im **Secrets**-Tab genau des ausgewählten Environments ein. Für die Collection-Environment verwende `local`.
-
+Kopiere die .env-example datei nach .env und setze die Passwörter.
 ## Anmeldung und Token
 
 1. Passe `loginEmail` in den Environment-Variablen an und hinterlege `loginPassword` im Secrets-Tab.
@@ -13,7 +10,7 @@ Ein importiertes Environment wie `local copy` ist eine eigene Kopie. Secret-Wert
 3. Geschützte Requests fügen den Bearer-Token automatisch mit einem Pre-Request-Script hinzu.
 4. Sende zum Erneuern **Authentication > Refresh Token**. Die Antwort enthält rotierte Tokens, die wiederum gespeichert werden. Der verwendete Refresh-Token ist danach ungültig.
 
-Token und Passwörter werden als Secret-Environment-Variablen lokal verschlüsselt gespeichert. Für den Tenant-Login nutze **Authentication > Tenant Login** und hinterlege `tenantAdminPassword` im Secrets-Tab.
+Token und Passwörter werden als Secret-Environment-Variablen lokal verschlüsselt gespeichert. Für den Tenant-Login nutze **Authentication > Tenant Login**.
 
 ## Request-Reihenfolge
 

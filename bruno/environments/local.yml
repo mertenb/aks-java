@@ -1,10 +1,11 @@
+name: local
 variables:
   - name: baseUrl
     value: http://localhost:8080
   - name: tenantId
     value: "1"
   - name: userId
-    value: "2"
+    value: "1"
   - name: fieldId
     value: "1"
   - name: actionId
@@ -15,18 +16,14 @@ variables:
     value: field-a
   - name: actionName
     value: open
-  - name: loginEmail
+  - name: loginSuperAdminEmail
     value: platformadmin@berckemeyer.de
-  - name: tenantAdminEmail
-    value: admin@demo-mandant.de
-  - name: expiresIn
-    value:
-      type: number
-      data: "900"
-  - secret: true
-    name: loginPassword
-  - secret: true
-    name: tenantAdminPassword
+  - name: tenantDomain
+    value: demo-mandant.de
+  - name: loginSuperAdminPassword
+    value: "{{process.env.loginSuperAdminPassword}}"
+  - name: tenantAdminPassword
+    value: "{{process.env.tenantAdminPassword}}"
   - secret: true
     name: accessToken
   - secret: true
