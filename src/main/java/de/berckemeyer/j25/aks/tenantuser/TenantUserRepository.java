@@ -10,6 +10,8 @@ public interface TenantUserRepository extends JpaRepository<TenantUser, Long> {
 
     Optional<TenantUser> findByTenant_IdAndUser_Email(Long tenantId, String email);
 
+    List<TenantUser> findAllByUser_IdOrderByTenant_NameAsc(Long userId);
+
     List<TenantUser> findAllByTenant_IdOrderByUser_EmailAsc(Long tenantId);
 
     long countByTenant_IdAndRole_Name(Long tenantId, String roleName);

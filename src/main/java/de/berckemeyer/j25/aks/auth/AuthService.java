@@ -4,24 +4,23 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
-import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.berckemeyer.j25.aks.AppProperties;
 import de.berckemeyer.j25.aks.tenantuser.TenantUser;
 import de.berckemeyer.j25.aks.tenantuser.TenantUserRepository;
 import de.berckemeyer.j25.aks.user.User;
@@ -37,9 +36,8 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtEncoder jwtEncoder;
     private final RefreshTokenRepository refreshTokenRepository;
-    private final String issuer;
-    private final Duration tokenLifetime;
-    private final Duration refreshTokenLifetime;
+
+    private final AppProperties.Jwt jwtProps;
 
     public AuthService(
             UserRepository userRepository,
@@ -48,18 +46,15 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             JwtEncoder jwtEncoder,
             RefreshTokenRepository refreshTokenRepository,
-            @Value("${app.jwt.issuer}") String issuer,
-            @Value("${app.jwt.expiration:PT15M}") Duration tokenLifetime,
-            @Value("${app.jwt.refresh-expiration:P30D}") Duration refreshTokenLifetime) {
+            AppProperties appProperties) {
+        this.jwtProps = appProperties.jwt();
         this.userRepository = userRepository;
         this.tenantUserRepository = tenantUserRepository;
         this.tenantRlsContext = tenantRlsContext;
         this.passwordEncoder = passwordEncoder;
         this.jwtEncoder = jwtEncoder;
         this.refreshTokenRepository = refreshTokenRepository;
-        this.issuer = issuer;
-        this.tokenLifetime = tokenLifetime;
-        this.refreshTokenLifetime = refreshTokenLifetime;
+
     }
 
     @Transactional
@@ -73,18 +68,12 @@ public class AuthService {
                 .filter(candidate -> passwordEncoder.matches(request.password(), candidate.getPasswordHash()))
                 .orElseThrow(AuthService::invalidCredentials);
 
-        if (request.tenantId() == null) {
-            if (!user.isPlatformAdmin()) {
-                throw invalidCredentials();
-            }
-            return createToken(user, null, List.of());
+        List<TenantUser> memberships = findMemberships(user);
+        if (!user.isPlatformAdmin() && memberships.isEmpty()) {
+            throw invalidCredentials();
         }
 
-        tenantRlsContext.setTenant(request.tenantId());
-        TenantUser membership = tenantUserRepository
-                .findByTenant_IdAndUser_Id(request.tenantId(), user.getId())
-                .orElseThrow(AuthService::invalidCredentials);
-        return createToken(user, request.tenantId(), List.of(membership.getRole().getName()));
+        return createToken(user, null, List.of(), tenantInfos(memberships));
     }
 
     @Transactional
@@ -100,30 +89,43 @@ public class AuthService {
         User user = userRepository.findById(storedToken.getUserId())
                 .orElseThrow(AuthService::invalidCredentials);
 
+        List<TenantUser> memberships = findMemberships(user);
+        if (!user.isPlatformAdmin() && memberships.isEmpty()) {
+            throw invalidCredentials();
+        }
+
         List<String> roles = List.of();
-        if (storedToken.getTenantId() == null) {
-            if (!user.isPlatformAdmin()) {
-                throw invalidCredentials();
-            }
-        } else {
-            tenantRlsContext.setTenant(storedToken.getTenantId());
-            TenantUser membership = tenantUserRepository
-                    .findByTenant_IdAndUser_Id(storedToken.getTenantId(), user.getId())
+        if (storedToken.getTenantId() != null) {
+            TenantUser membership = memberships.stream()
+                    .filter(candidate -> candidate.getTenant().getId().equals(storedToken.getTenantId()))
+                    .findFirst()
                     .orElseThrow(AuthService::invalidCredentials);
             roles = List.of(membership.getRole().getName());
         }
-
         refreshTokenRepository.delete(storedToken);
-        return createToken(user, storedToken.getTenantId(), roles);
+        return createToken(user, storedToken.getTenantId(), roles, tenantInfos(memberships));
     }
 
-    private TokenResponse createToken(User user, Long tenantId, List<String> roles) {
+    private List<TenantUser> findMemberships(User user) {
+        tenantRlsContext.setPlatformAdmin();
+        return tenantUserRepository.findAllByUser_IdOrderByTenant_NameAsc(user.getId());
+    }
+
+    private static List<TenantInfo> tenantInfos(List<TenantUser> memberships) {
+        return memberships.stream()
+                .map(membership -> new TenantInfo(
+                        membership.getTenant().getId(),
+                        membership.getTenant().getName()))
+                .toList();
+    }
+
+    private TokenResponse createToken(User user, Long tenantId, List<String> roles, List<TenantInfo> tenants) {
         Instant issuedAt = Instant.now();
         JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
-                .issuer(issuer)
+                .issuer(jwtProps.issuer())
                 .subject(user.getId().toString())
                 .issuedAt(issuedAt)
-                .expiresAt(issuedAt.plus(tokenLifetime))
+                .expiresAt(issuedAt.plus(jwtProps.expiration()))
                 .claim("roles", roles)
                 .claim("platform_admin", user.isPlatformAdmin());
         if (tenantId != null) {
@@ -137,13 +139,14 @@ public class AuthService {
                 hashToken(refreshToken),
                 user.getId(),
                 tenantId,
-                issuedAt.plus(refreshTokenLifetime)));
+                issuedAt.plus(jwtProps.refreshExpiration())));
         return new TokenResponse(
                 token,
                 "Bearer",
-                tokenLifetime.toSeconds(),
+                jwtProps.expiration().toSeconds(),
                 refreshToken,
-                refreshTokenLifetime.toSeconds());
+                jwtProps.refreshExpiration().toSeconds(),
+                tenants);
     }
 
     private static String createRefreshToken() {

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -18,7 +19,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 
-import de.berckemeyer.j25.aks.role.Role;
+import de.berckemeyer.j25.aks.AppProperties;
+import de.berckemeyer.j25.aks.tenant.Tenant;
 import de.berckemeyer.j25.aks.tenantuser.TenantUser;
 import de.berckemeyer.j25.aks.tenantuser.TenantUserRepository;
 import de.berckemeyer.j25.aks.user.User;
@@ -39,9 +41,18 @@ class AuthServiceTest {
             passwordEncoder,
             jwtEncoder,
             refreshTokenRepository,
-            "aks-test",
-            Duration.ofMinutes(15),
-            Duration.ofDays(30));
+            testAppProperties());
+
+    private static AppProperties testAppProperties() {
+        return new AppProperties(
+                new AppProperties.Jwt(
+                        "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+                        "aks-test",
+                        Duration.ofMinutes(15),
+                        Duration.ofDays(30)),
+                new AppProperties.Bootstrap(
+                        new AppProperties.Bootstrap.PlatformAdmin("platform@example.com", "admin-password")));
+    }
 
     @BeforeEach
     void setUpEncoder() {
@@ -52,48 +63,54 @@ class AuthServiceTest {
     }
 
     @Test
-    void createsTenantJwtOnlyAfterValidMembership() {
+    void createsTokenWithoutTenantIdAndReturnsAssignedTenants() {
         User user = new User("person@example.com", "hashed-password");
         user.setId(17L);
         TenantUser membership = mock(TenantUser.class);
+        Tenant tenant = mock(Tenant.class);
         when(userRepository.findByEmail("person@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("my-password", "hashed-password")).thenReturn(true);
-        when(tenantUserRepository.findByTenant_IdAndUser_Id(23L, 17L)).thenReturn(Optional.of(membership));
-        when(membership.getRole()).thenReturn(new Role("TENANT_ADMIN"));
+        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAsc(17L)).thenReturn(List.of(membership));
+        when(membership.getTenant()).thenReturn(tenant);
+        when(tenant.getId()).thenReturn(23L);
+        when(tenant.getName()).thenReturn("Example Tenant");
 
-        TokenResponse response = authService.createToken(new LoginRequest(" PERSON@example.com ", "my-password", 23L));
+        TokenResponse response = authService.createToken(new LoginRequest(" PERSON@example.com ", "my-password"));
 
         assertThat(response.accessToken()).isEqualTo("signed-token");
         assertThat(response.tokenType()).isEqualTo("Bearer");
         assertThat(response.refreshToken()).isNotBlank();
         assertThat(response.refreshExpiresIn()).isEqualTo(Duration.ofDays(30).toSeconds());
-        verify(tenantRlsContext).setTenant(23L);
+        assertThat(response.tenants()).containsExactly(new TenantInfo(23L, "Example Tenant"));
+        verify(tenantRlsContext).setPlatformAdmin();
         verify(jwtEncoder).encode(any(JwtEncoderParameters.class));
     }
 
     @Test
-    void rejectsLoginWhenUserIsNotMemberOfRequestedTenant() {
+    void rejectsLoginWhenNonAdminHasNoTenantMembership() {
         User user = new User("person@example.com", "hashed-password");
         user.setId(17L);
         when(userRepository.findByEmail("person@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("my-password", "hashed-password")).thenReturn(true);
-        when(tenantUserRepository.findByTenant_IdAndUser_Id(23L, 17L)).thenReturn(Optional.empty());
+        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAsc(17L)).thenReturn(List.of());
 
-        assertThatThrownBy(() -> authService.createToken(new LoginRequest("person@example.com", "my-password", 23L)))
+        assertThatThrownBy(() -> authService.createToken(new LoginRequest("person@example.com", "my-password")))
                 .isInstanceOf(BadCredentialsException.class);
     }
 
     @Test
-    void onlyPlatformAdminCanReceiveTokenWithoutTenant() {
+    void platformAdminCanReceiveTokenWithoutTenantMembership() {
         User user = new User("platform@example.com", "hashed-password");
         user.setId(1L);
         user.setPlatformAdmin(true);
         when(userRepository.findByEmail("platform@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("my-password", "hashed-password")).thenReturn(true);
+        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAsc(1L)).thenReturn(List.of());
 
-        TokenResponse response = authService.createToken(new LoginRequest("platform@example.com", "my-password", null));
+        TokenResponse response = authService.createToken(new LoginRequest("platform@example.com", "my-password"));
 
         assertThat(response.accessToken()).isEqualTo("signed-token");
-        org.mockito.Mockito.verifyNoInteractions(tenantUserRepository, tenantRlsContext);
+        assertThat(response.tenants()).isEmpty();
+        verify(tenantRlsContext).setPlatformAdmin();
     }
 }

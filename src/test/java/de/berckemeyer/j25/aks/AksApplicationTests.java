@@ -56,7 +56,7 @@ class AksApplicationTests {
 	    mockMvc.perform(post("/api/auth/token")
 	                    .contentType(MediaType.APPLICATION_JSON)
 	                    .content(objectMapper.writeValueAsString(
-	                            new LoginRequest("unknown@example.com", "not-a-valid-password", null))))
+	                            new LoginRequest("unknown@example.com", "not-a-valid-password"))))
 	            .andExpect(status().isUnauthorized());
 
 	    assertThat(output.toString())
@@ -79,9 +79,12 @@ class AksApplicationTests {
 
 	    mockMvc.perform(post("/api/auth/token")
 	                    .contentType(MediaType.APPLICATION_JSON)
-	                    .content(objectMapper.writeValueAsString(
-	                            new LoginRequest(email, password, tenantId))))
-	            .andExpect(status().isOk());
+	                    .content(objectMapper.writeValueAsString(java.util.Map.of(
+	                            "email", email,
+	                            "password", password))))
+	            .andExpect(status().isOk())
+	            .andExpect(result -> assertThat(objectMapper.readTree(result.getResponse().getContentAsString())
+	                    .get("tenants").get(0).get("id").asLong()).isEqualTo(tenantId));
 	}
 
 	@Test
@@ -94,7 +97,7 @@ class AksApplicationTests {
 
 	    MvcResult login = mockMvc.perform(post("/api/auth/token")
 	                    .contentType(MediaType.APPLICATION_JSON)
-	                    .content(objectMapper.writeValueAsString(new LoginRequest(email, password, null))))
+	                    .content(objectMapper.writeValueAsString(new LoginRequest(email, password))))
 	            .andExpect(status().isOk())
 	            .andReturn();
 	    String token = objectMapper.readTree(login.getResponse().getContentAsString())
