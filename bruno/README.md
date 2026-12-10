@@ -7,20 +7,21 @@ Kopiere die .env-example datei nach .env und setze die Passwörter.
 
 1. Passe `loginEmail` in den Environment-Variablen an und hinterlege `loginPassword` im Secrets-Tab.
 2. Sende **Authentication > Login**. Das Post-Response-Script speichert `accessToken` und `refreshToken` nach einer erfolgreichen Antwort.
-3. Geschützte Requests fügen den Bearer-Token automatisch mit einem Pre-Request-Script hinzu.
-4. Sende zum Erneuern **Authentication > Refresh Token**. Die Antwort enthält rotierte Tokens, die wiederum gespeichert werden. Der verwendete Refresh-Token ist danach ungültig.
+3. Wähle mit **Authenticated > Select Tenant** anhand von `tenantId` den gewünschten Mandanten aus. Der Request tauscht das initiale Token gegen ein tenant-spezifisches Token aus und speichert das neue Access- und Refresh-Token in der Environment.
+4. Geschützte Requests fügen den Bearer-Token automatisch mit einem Pre-Request-Script hinzu.
+5. Sende zum Erneuern **Authentication > Refresh Token**. Die Antwort enthält rotierte Tokens, die wiederum gespeichert werden. Der verwendete Refresh-Token ist danach ungültig.
 
-Token und Passwörter werden als Secret-Environment-Variablen lokal verschlüsselt gespeichert. Für den Tenant-Login nutze **Authentication > Tenant Login**.
+Token und Passwörter werden als Secret-Environment-Variablen lokal verschlüsselt gespeichert. Tenant-Endpunkte benötigen das tenant-spezifische Token nach der Mandantenauswahl.
 
 ## Request-Reihenfolge
 
 - Für Plattform-Admin-Endpunkte melde dich mit dem Plattform-Admin an.
-- Für Tenant-Endpunkte melde dich mit `tenantAdminEmail` und `tenantAdminPassword` sowie der `tenantId` des Mandanten an. **Create Tenant** übernimmt die Tenant- und Admin-ID aus der Antwort in die Environment.
+- Für Tenant-Endpunkte melde dich mit E-Mail und Passwort an und wähle anschließend den gewünschten Mandanten mit **Authenticated > Select Tenant** aus. **Create Tenant** übernimmt die Tenant- und Admin-ID aus der Antwort in die Environment.
 - IDs und Suchnamen für einzelne Requests werden über die `local`-Environment-Variablen `tenantId`, `userId`, `fieldId`, `actionId`, `todoId`, `fieldName` und `actionName` gesetzt.
 
 ## Enthaltene Endpunkte
 
-- Authentication: Token erstellen und Refresh-Token erneuern
+- Authentication: Token erstellen, Mandant auswählen und Refresh-Token erneuern
 - Plattform-Admin: Tenant erstellen/abrufen, Tenant-Benutzer abrufen und hinzufügen
 - Tenant-Benutzer: auflisten, abrufen, anlegen und Rolle ändern
 - Fields: auflisten, nach ID/Name abrufen, Actions eines Fields abrufen und anlegen

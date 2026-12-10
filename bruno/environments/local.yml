@@ -28,3 +28,7 @@ variables:
     name: accessToken
   - secret: true
     name: refreshToken
+  - name: expiresIn
+    value:
+      type: number
+      data: "1796907919280"

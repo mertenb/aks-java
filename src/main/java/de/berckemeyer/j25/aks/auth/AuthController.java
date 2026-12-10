@@ -2,6 +2,8 @@ package de.berckemeyer.j25.aks.auth;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,6 +34,13 @@ public class AuthController {
     @PostMapping("/token")
     public ResponseEntity<TokenResponse> createToken(@RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.createToken(request));
+    }
+
+    @PostMapping("/select-tenant")
+    public ResponseEntity<TokenResponse> selectTenant(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestBody SelectTenantRequest request) {
+        return ResponseEntity.ok(authService.selectTenant(jwt, request));
     }
 
     @PostMapping("/refresh")

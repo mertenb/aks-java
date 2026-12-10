@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +21,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 
 import de.berckemeyer.j25.aks.AppProperties;
+import de.berckemeyer.j25.aks.role.Role;
 import de.berckemeyer.j25.aks.tenant.Tenant;
 import de.berckemeyer.j25.aks.tenantuser.TenantUser;
 import de.berckemeyer.j25.aks.tenantuser.TenantUserRepository;
@@ -99,6 +101,54 @@ class AuthServiceTest {
     }
 
     @Test
+    void selectsTenantOnlyForExistingMembership() {
+        User user = new User("person@example.com", "hashed-password");
+        user.setId(17L);
+        TenantUser membership = mock(TenantUser.class);
+        Tenant tenant = mock(Tenant.class);
+        when(userRepository.findById(17L)).thenReturn(Optional.of(user));
+        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAsc(17L)).thenReturn(List.of(membership));
+        when(membership.getTenant()).thenReturn(tenant);
+        when(tenant.getId()).thenReturn(23L);
+        when(tenant.getName()).thenReturn("Example Tenant");
+        when(membership.getRole()).thenReturn(new Role("TENANT_ADMIN"));
+
+        TokenResponse response = authService.selectTenant(
+                initialToken(),
+                new SelectTenantRequest(23L));
+
+        assertThat(response.accessToken()).isEqualTo("signed-token");
+        assertThat(response.tenants()).containsExactly(new TenantInfo(23L, "Example Tenant"));
+        verify(refreshTokenRepository).save(org.mockito.ArgumentMatchers.argThat(
+                refreshToken -> refreshToken.getTenantId().equals(23L)));
+    }
+
+    @Test
+    void rejectsTenantSelectionWhenUserIsNotMember() {
+        User user = new User("person@example.com", "hashed-password");
+        user.setId(17L);
+        when(userRepository.findById(17L)).thenReturn(Optional.of(user));
+        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAsc(17L)).thenReturn(List.of());
+
+        assertThatThrownBy(() -> authService.selectTenant(initialToken(), new SelectTenantRequest(23L)))
+                .isInstanceOf(BadCredentialsException.class);
+    }
+
+    @Test
+    void rejectsTenantSelectionFromAlreadyScopedToken() {
+        Jwt scopedToken = Jwt.withTokenValue("scoped-token")
+                .header("alg", "HS256")
+                .subject("17")
+                .claim("tenant_id", 11L)
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(300))
+                .build();
+
+        assertThatThrownBy(() -> authService.selectTenant(scopedToken, new SelectTenantRequest(23L)))
+                .isInstanceOf(BadCredentialsException.class);
+    }
+
+    @Test
     void platformAdminCanReceiveTokenWithoutTenantMembership() {
         User user = new User("platform@example.com", "hashed-password");
         user.setId(1L);
@@ -112,5 +162,15 @@ class AuthServiceTest {
         assertThat(response.accessToken()).isEqualTo("signed-token");
         assertThat(response.tenants()).isEmpty();
         verify(tenantRlsContext).setPlatformAdmin();
+    }
+
+    private static Jwt initialToken() {
+        Instant issuedAt = Instant.now();
+        return Jwt.withTokenValue("initial-token")
+                .header("alg", "HS256")
+                .subject("17")
+                .issuedAt(issuedAt)
+                .expiresAt(issuedAt.plusSeconds(300))
+                .build();
     }
 }

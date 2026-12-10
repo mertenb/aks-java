@@ -17,6 +17,7 @@ import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -74,6 +75,34 @@ public class AuthService {
         }
 
         return createToken(user, null, List.of(), tenantInfos(memberships));
+    }
+
+    @Transactional
+    public TokenResponse selectTenant(Jwt initialToken, SelectTenantRequest request) {
+        if (request == null || request.tenantId() == null || initialToken.getClaim("tenant_id") != null) {
+            throw invalidCredentials();
+        }
+
+        Long userId;
+        try {
+            userId = Long.valueOf(initialToken.getSubject());
+        } catch (NumberFormatException exception) {
+            throw invalidCredentials();
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(AuthService::invalidCredentials);
+        List<TenantUser> memberships = findMemberships(user);
+        TenantUser membership = memberships.stream()
+                .filter(candidate -> candidate.getTenant().getId().equals(request.tenantId()))
+                .findFirst()
+                .orElseThrow(AuthService::invalidCredentials);
+
+        return createToken(
+                user,
+                request.tenantId(),
+                List.of(membership.getRole().getName()),
+                tenantInfos(memberships));
     }
 
     @Transactional

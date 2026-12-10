@@ -1,11 +1,11 @@
 info:
-  name: Login Tenant
+  name: Select Tenant
   type: http
-  seq: 2
+  seq: 1
 
 http:
   method: POST
-  url: "{{baseUrl}}/api/auth/token"
+  url: "{{baseUrl}}/api/auth/select-tenant"
   headers:
     - name: Content-Type
       value: application/json
@@ -13,22 +13,30 @@ http:
     type: json
     data: |-
       {
-        "email": "admin@{{tenantDomain}}",
-        "password": "{{tenantAdminPassword}}"
+        "tenantId": {{tenantId}}
       }
 
 runtime:
   scripts:
+    - type: before-request
+      code: |-
+        const accessToken = bru.getEnvVar("accessToken");
+        if (typeof accessToken !== "string" || accessToken.trim() === "") {
+          throw new Error("No initial access token found. Run Authentication > Login first.");
+        }
+
+        req.setHeader("Authorization", "Bearer " + accessToken);
     - type: after-response
       code: |-
         if (res.getStatus() >= 200 && res.getStatus() < 300) {
           const body = res.getBody();
           if (!body || !body.accessToken || !body.refreshToken) {
-            throw new Error("Login response did not contain accessToken and refreshToken.");
+            throw new Error("Tenant selection response did not contain accessToken and refreshToken.");
           }
 
           bru.setEnvVar("accessToken", body.accessToken);
           bru.setEnvVar("refreshToken", body.refreshToken);
+          bru.setEnvVar("expiresIn", Date.now() + (body.expiresIn || 900) * 1000);
         }
 
 settings:

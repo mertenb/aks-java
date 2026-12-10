@@ -16,6 +16,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -40,6 +41,9 @@ class AksApplicationTests {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private JwtDecoder jwtDecoder;
 
     @Test
     void contextLoads() {
@@ -77,14 +81,33 @@ class AksApplicationTests {
 	            .get("id")
 	            .asLong();
 
-	    mockMvc.perform(post("/api/auth/token")
+	    MvcResult login = mockMvc.perform(post("/api/auth/token")
 	                    .contentType(MediaType.APPLICATION_JSON)
 	                    .content(objectMapper.writeValueAsString(java.util.Map.of(
 	                            "email", email,
 	                            "password", password))))
 	            .andExpect(status().isOk())
-	            .andExpect(result -> assertThat(objectMapper.readTree(result.getResponse().getContentAsString())
-	                    .get("tenants").get(0).get("id").asLong()).isEqualTo(tenantId));
+	            .andReturn();
+	    String initialToken = objectMapper.readTree(login.getResponse().getContentAsString())
+	            .get("accessToken")
+	            .asString();
+	    mockMvc.perform(get("/api/fields").header(HttpHeaders.AUTHORIZATION, "Bearer " + initialToken))
+	            .andExpect(status().isForbidden());
+
+	    MvcResult selection = mockMvc.perform(post("/api/auth/select-tenant")
+	                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + initialToken)
+	                    .contentType(MediaType.APPLICATION_JSON)
+	                    .content(objectMapper.writeValueAsString(java.util.Map.of("tenantId", tenantId))))
+	            .andExpect(status().isOk())
+	            .andReturn();
+	    var selectedResponse = objectMapper.readTree(selection.getResponse().getContentAsString());
+	    assertThat(selectedResponse.get("tenants").get(0).get("id").asLong()).isEqualTo(tenantId);
+	    String selectedToken = selectedResponse.get("accessToken").asString();
+	    assertThat(selectedToken).isNotEqualTo(initialToken);
+	    Number selectedTenantId = jwtDecoder.decode(selectedToken).getClaim("tenant_id");
+	    assertThat(selectedTenantId.longValue()).isEqualTo(tenantId);
+	    mockMvc.perform(get("/api/fields").header(HttpHeaders.AUTHORIZATION, "Bearer " + selectedToken))
+	            .andExpect(status().isOk());
 	}
 
 	@Test
