@@ -1,5 +1,7 @@
 package de.berckemeyer.j25.aks.user;
 
+import java.util.UUID;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import de.berckemeyer.j25.aks.common.AuditableEntity;
@@ -20,8 +22,11 @@ public class User extends AuditableEntity {
     @Column(nullable = false, unique = true, length = 320)
     private String email;
 
+    @Column(name = "user_handle", nullable = false, unique = true, updatable = false)
+    private UUID userHandle = UUID.randomUUID();
+
     @JsonIgnore
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash", nullable = true)
     private String passwordHash;
 
     @Column(name = "platform_admin", nullable = false)
@@ -45,6 +50,10 @@ public class User extends AuditableEntity {
 
     public String getEmail() {
         return email;
+    }
+
+    public UUID getUserHandle() {
+        return userHandle;
     }
 
     public String getPasswordHash() {

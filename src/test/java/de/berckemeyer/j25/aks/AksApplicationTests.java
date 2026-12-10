@@ -49,6 +49,16 @@ class AksApplicationTests {
     void contextLoads() {
     }
 
+    @Test
+    void usersReceiveUniqueHandlesAndCanHaveNoPasswordHash() {
+        User firstUser = userRepository.saveAndFlush(new User("passkey-one@example.com", null));
+        User secondUser = userRepository.saveAndFlush(new User("passkey-two@example.com", null));
+
+        assertThat(firstUser.getUserHandle()).isNotNull();
+        assertThat(secondUser.getUserHandle()).isNotEqualTo(firstUser.getUserHandle());
+        assertThat(firstUser.getPasswordHash()).isNull();
+    }
+
 	@Test
 	void protectedApiRejectsRequestsWithoutJwt() throws Exception {
 	    mockMvc.perform(get("/api/fields"))
