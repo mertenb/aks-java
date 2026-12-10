@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import de.berckemeyer.j25.aks.auth.LoginRequest;
 import de.berckemeyer.j25.aks.auth.RefreshRequest;
+import de.berckemeyer.j25.aks.auth.RegisterRequest;
 import de.berckemeyer.j25.aks.user.User;
 import de.berckemeyer.j25.aks.user.UserRepository;
 
@@ -60,6 +61,27 @@ class AksApplicationTests {
 
 	    assertThat(output.toString())
 	            .contains("Response status: POST /api/auth/token -> 401");
+	}
+
+	@Test
+	void publicRegistrationCreatesTenantAndAdminAccount() throws Exception {
+	    String email = "signup-" + System.nanoTime() + "@example.com";
+	    String password = "a-secure-test-password";
+	    MvcResult registration = mockMvc.perform(post("/api/auth/register")
+	                    .contentType(MediaType.APPLICATION_JSON)
+	                    .content(objectMapper.writeValueAsString(
+	                            new RegisterRequest("Workspace " + System.nanoTime(), email, password))))
+	            .andExpect(status().isCreated())
+	            .andReturn();
+	    Long tenantId = objectMapper.readTree(registration.getResponse().getContentAsString())
+	            .get("id")
+	            .asLong();
+
+	    mockMvc.perform(post("/api/auth/token")
+	                    .contentType(MediaType.APPLICATION_JSON)
+	                    .content(objectMapper.writeValueAsString(
+	                            new LoginRequest(email, password, tenantId))))
+	            .andExpect(status().isOk());
 	}
 
 	@Test

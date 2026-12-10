@@ -114,6 +114,18 @@ Die vollständige Bruno-Collection mit allen REST-Endpunkten liegt unter [`bruno
 
 Die Zugangsdaten und Token sind in der Environment als Secret-Variablen markiert. Refresh-Tokens sind einmalig verwendbar. Die Collection enthält Plattform-Admin-, Tenant-, Tenant-User-, Field-, Action- und Todo-Endpunkte.
 
+### Self-service registration
+
+`POST /api/auth/register` is public and creates a tenant together with its first `TENANT_ADMIN` account. The registrant can sign in immediately using the returned tenant ID:
+
+```bash
+curl -i -X POST http://localhost:8080/api/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"tenantName":"demo","email":"admin@example.com","password":"mindestens-12-Zeichen"}'
+```
+
+The response is `201 Created` and includes the tenant ID, name, and administrator email. Tenant names and user emails must be unique; the password policy described above applies.
+
 ### Plattform-Admin
 
 `POST /api/tenants` erstellt einen Tenant samt erstem Tenant-Admin. Nur ein Plattform-Admin darf diesen Endpunkt verwenden:
