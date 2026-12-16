@@ -13,8 +13,8 @@ http:
     type: json
     data: |-
       {
-        "email": "admin@{{tenantDomain}}",
-        "password": "{{tenantAdminPassword}}"
+        "email": "admin@{{demoTenantDomain}}",
+        "password": "{{demoTenantAdminPassword}}"
       }
 
 runtime:

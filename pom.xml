@@ -75,6 +75,11 @@
     		<artifactId>spring-boot-starter-validation</artifactId>
 		</dependency>
 		<dependency>
+      		<groupId>org.springdoc</groupId>
+      		<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>3.2.1</version>
+   		</dependency>
+		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-database-postgresql</artifactId>
 			<scope>runtime</scope>
@@ -96,6 +101,60 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<jvmArguments>-Dspring.application.admin.enabled=true</jvmArguments>
+					<arguments>
+						<argument>--server.port=18080</argument>
+						<argument>--spring.datasource.url=jdbc:h2:mem:openapi;DB_CLOSE_DELAY=-1</argument>
+						<argument>--spring.datasource.username=sa</argument>
+						<argument>--spring.datasource.password=</argument>
+						<argument>--spring.datasource.driver-class-name=org.h2.Driver</argument>
+						<argument>--spring.jpa.properties.hibernate.default_schema=PUBLIC</argument>
+						<argument>--spring.flyway.schemas=PUBLIC</argument>
+						<argument>--spring.flyway.default-schema=PUBLIC</argument>
+						<argument>--spring.flyway.user=sa</argument>
+						<argument>--spring.flyway.password=</argument>
+						<argument>--spring.flyway.locations=classpath:db/migration/common</argument>
+						<argument>--app.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=</argument>
+						<argument>--app.jwt.issuer=aks-openapi</argument>
+					</arguments>
+				</configuration>
+				<executions>
+					<execution>
+						<id>start-openapi-application</id>
+						<phase>pre-integration-test</phase>
+						<goals>
+							<goal>start</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>stop-openapi-application</id>
+						<phase>post-integration-test</phase>
+						<goals>
+							<goal>stop</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.springdoc</groupId>
+				<artifactId>springdoc-openapi-maven-plugin</artifactId>
+				<version>1.6</version>
+				<executions>
+					<execution>
+						<id>generate-openapi-yaml</id>
+						<phase>integration-test</phase>
+						<goals>
+							<goal>generate</goal>
+						</goals>
+					</execution>
+				</executions>
+				<configuration>
+					<apiDocsUrl>http://localhost:18080/v3/api-docs.yaml</apiDocsUrl>
+					<outputFileName>openapi.yml</outputFileName>
+					<outputDir>${project.build.directory}/generated-sources</outputDir>
+					<failOnError>true</failOnError>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>

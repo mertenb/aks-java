@@ -104,6 +104,10 @@ RLS ist für `tenant`, `tenantuser`, `field`, `action` und `todo` aktiviert und 
 
 ## REST-API
 
+### OpenAPI-Spezifikation
+
+`./mvnw verify` startet die Anwendung temporär mit einer isolierten H2-Datenbank und exportiert die SpringDoc-Spezifikation nach `target/generated-sources/openapi.yml`.
+
 ### Bruno-Collection
 
 Die vollständige Bruno-Collection mit allen REST-Endpunkten liegt unter [`bruno/`](./bruno/). Öffne in Bruno **Open Collection** und wähle diesen Ordner aus; importiere nicht `bruno.json` einzeln. Bruno lädt dabei auch die Environment aus `bruno/environments/local.bru`, die als Standard gesetzt ist. Für den separaten Environment-Import in Bruno 4.3.0 wähle [`local-environment.example.json`](./bruno/local-environment.example.json). Passe mindestens die Login-Daten und bei Bedarf die IDs und Namen an.

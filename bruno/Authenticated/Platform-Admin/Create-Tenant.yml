@@ -15,7 +15,7 @@ http:
       {
         "name": "demo",
         "adminEmail": "{{tenantAdminEmail}}",
-        "adminPassword": "{{tenantAdminPassword}}"
+        "adminPassword": "{{demoTenantAdminPassword}}"
       }
 
 runtime:

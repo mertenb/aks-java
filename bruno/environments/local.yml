@@ -16,14 +16,14 @@ variables:
     value: field-a
   - name: actionName
     value: open
-  - name: loginSuperAdminEmail
+  - name: superAdminEmail
     value: platformadmin@berckemeyer.de
-  - name: tenantDomain
+  - name: demoTenantDomain
     value: demo-mandant.de
-  - name: loginSuperAdminPassword
-    value: "{{process.env.loginSuperAdminPassword}}"
-  - name: tenantAdminPassword
-    value: "{{process.env.tenantAdminPassword}}"
+  - name: superAdminPassword
+    value: "{{process.env.superAdminPassword}}"
+  - name: demoTenantAdminPassword
+    value: "{{process.env.demoTenantAdminPassword}}"
   - secret: true
     name: accessToken
   - secret: true

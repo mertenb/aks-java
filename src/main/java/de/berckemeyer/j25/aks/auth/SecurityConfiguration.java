@@ -30,6 +30,7 @@ public class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/auth/register", "/api/auth/token", "/api/auth/refresh").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v3/api-docs.yaml").permitAll()
                         .requestMatchers("/api/tenants/**").hasAuthority("ROLE_PLATFORM_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/tenants").hasAuthority("ROLE_PLATFORM_ADMIN")
                         .requestMatchers("/api/tenant-users/**").hasAuthority("ROLE_TENANT_ADMIN")
