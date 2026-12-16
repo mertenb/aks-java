@@ -113,12 +113,14 @@ class AuthServiceTest {
         when(tenant.getName()).thenReturn("Example Tenant");
         when(membership.getRole()).thenReturn(new Role("TENANT_ADMIN"));
 
-        TokenResponse response = authService.selectTenant(
+        TenantTokenResponse response = authService.selectTenant(
                 initialToken(),
                 new SelectTenantRequest(23L));
 
         assertThat(response.accessToken()).isEqualTo("signed-token");
-        assertThat(response.tenants()).containsExactly(new TenantInfo(23L, "Example Tenant"));
+        assertThat(response.tokenType()).isEqualTo("Bearer");
+        assertThat(response.refreshToken()).isNotBlank();
+        assertThat(response.refreshExpiresIn()).isEqualTo(Duration.ofDays(30).toSeconds());
         verify(refreshTokenRepository).save(org.mockito.ArgumentMatchers.argThat(
                 refreshToken -> refreshToken.getTenantId().equals(23L)));
     }

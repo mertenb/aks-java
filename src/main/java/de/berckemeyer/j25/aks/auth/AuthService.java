@@ -74,11 +74,11 @@ public class AuthService {
             throw invalidCredentials();
         }
 
-        return createToken(user, null, List.of(), tenantInfos(memberships));
+        return withTenants(createToken(user, null, List.of()), memberships);
     }
 
     @Transactional
-    public TokenResponse selectTenant(Jwt initialToken, SelectTenantRequest request) {
+    public TenantTokenResponse selectTenant(Jwt initialToken, SelectTenantRequest request) {
         if (request == null || request.tenantId() == null || initialToken.getClaim("tenant_id") != null) {
             throw invalidCredentials();
         }
@@ -98,11 +98,16 @@ public class AuthService {
                 .findFirst()
                 .orElseThrow(AuthService::invalidCredentials);
 
-        return createToken(
+        TokenResponse token = createToken(
                 user,
                 request.tenantId(),
-                List.of(membership.getRole().getName()),
-                tenantInfos(memberships));
+                List.of(membership.getRole().getName()));
+        return new TenantTokenResponse(
+                token.accessToken(),
+                token.tokenType(),
+                token.expiresIn(),
+                token.refreshToken(),
+                token.refreshExpiresIn());
     }
 
     @Transactional
@@ -132,7 +137,7 @@ public class AuthService {
             roles = List.of(membership.getRole().getName());
         }
         refreshTokenRepository.delete(storedToken);
-        return createToken(user, storedToken.getTenantId(), roles, tenantInfos(memberships));
+        return withTenants(createToken(user, storedToken.getTenantId(), roles), memberships);
     }
 
     private List<TenantUser> findMemberships(User user) {
@@ -148,7 +153,17 @@ public class AuthService {
                 .toList();
     }
 
-    private TokenResponse createToken(User user, Long tenantId, List<String> roles, List<TenantInfo> tenants) {
+    private static TokenResponse withTenants(TokenResponse token, List<TenantUser> memberships) {
+        return new TokenResponse(
+                token.accessToken(),
+                token.tokenType(),
+                token.expiresIn(),
+                token.refreshToken(),
+                token.refreshExpiresIn(),
+                tenantInfos(memberships));
+    }
+
+    private TokenResponse createToken(User user, Long tenantId, List<String> roles) {
         Instant issuedAt = Instant.now();
         JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .issuer(jwtProps.issuer())
@@ -175,7 +190,7 @@ public class AuthService {
                 jwtProps.expiration().toSeconds(),
                 refreshToken,
                 jwtProps.refreshExpiration().toSeconds(),
-                tenants);
+                List.of());
     }
 
     private static String createRefreshToken() {

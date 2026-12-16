@@ -37,7 +37,7 @@ public class AuthController {
     }
 
     @PostMapping("/select-tenant")
-    public ResponseEntity<TokenResponse> selectTenant(
+    public ResponseEntity<TenantTokenResponse> selectTenant(
             @AuthenticationPrincipal Jwt jwt,
             @RequestBody SelectTenantRequest request) {
         return ResponseEntity.ok(authService.selectTenant(jwt, request));

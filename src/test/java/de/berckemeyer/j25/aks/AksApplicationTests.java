@@ -111,7 +111,7 @@ class AksApplicationTests {
 	            .andExpect(status().isOk())
 	            .andReturn();
 	    var selectedResponse = objectMapper.readTree(selection.getResponse().getContentAsString());
-	    assertThat(selectedResponse.get("tenants").get(0).get("id").asLong()).isEqualTo(tenantId);
+	    assertThat(selectedResponse.has("tenants")).isFalse();
 	    String selectedToken = selectedResponse.get("accessToken").asString();
 	    assertThat(selectedToken).isNotEqualTo(initialToken);
 	    Number selectedTenantId = jwtDecoder.decode(selectedToken).getClaim("tenant_id");
