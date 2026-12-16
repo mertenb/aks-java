@@ -236,3 +236,15 @@ Ein Field aus einem anderen Tenant ist nicht sichtbar; eine Action kann nicht mi
 ```
 
 Die H2-Tests prüfen die gemeinsame Initialmigration und Entity-Mappings. Die zweite Migration aktiviert PostgreSQL-spezifisches RLS und wird nur im PostgreSQL-Laufzeitprofil angewendet.
+
+## Manuelle Tests
+
+Für manuelle UI-Tests (Mandanten-Trennung, Tenant-Auswahl) gibt es ein Seed-Script, das ein festes Szenario aus drei Tenants, drei Tenant-Admins und drei mandantenübergreifenden Benutzern anlegt:
+
+```bash
+set -a; . ./.envrc; set +a
+psql "postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@localhost:5432/$POSTGRES_DB" \
+  -v ON_ERROR_STOP=1 -f scripts/seed-ui-test-scenario.sql
+```
+
+Konten, Passwörter und Details: [scripts/README.md](scripts/README.md).
