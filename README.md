@@ -247,4 +247,6 @@ psql "postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@localhost:5432/$POSTGRES_DB
   -v ON_ERROR_STOP=1 -f scripts/seed-ui-test-scenario.sql
 ```
 
+Soll die Datenbank vorher vollständig geleert werden, zuerst `scripts/reset-database.sql` als Schema-Eigentümer ausführen und das Backend neu starten; Flyway legt das Schema dann leer neu an.
+
 Konten, Passwörter und Details: [scripts/README.md](scripts/README.md).

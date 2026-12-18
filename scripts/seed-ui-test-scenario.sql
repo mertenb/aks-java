@@ -75,7 +75,7 @@ DELETE FROM tenant
 WHERE (name, location) IN (
     ('MandantA', '19067 Leezen'),
     ('MandantB', '46509 Xanten'),
-    ('MandantC', '43459 Timbuktu');
+    ('MandantC', '43459 Timbuktu'));
 
 -- Sicherheitsnetz, falls die Rollen nicht per Migration angelegt wurden.
 INSERT INTO "role" (name) VALUES ('TENANT_ADMIN'), ('MEMBER')
