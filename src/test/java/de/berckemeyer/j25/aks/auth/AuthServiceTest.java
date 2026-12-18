@@ -72,10 +72,12 @@ class AuthServiceTest {
         Tenant tenant = mock(Tenant.class);
         when(userRepository.findByEmail("person@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("my-password", "hashed-password")).thenReturn(true);
-        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAsc(17L)).thenReturn(List.of(membership));
+        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAscTenant_LocationAsc(17L))
+                        .thenReturn(List.of(membership));
         when(membership.getTenant()).thenReturn(tenant);
         when(tenant.getId()).thenReturn(23L);
         when(tenant.getName()).thenReturn("Example Tenant");
+        when(tenant.getLocation()).thenReturn("0000 UndefinedLocation");
 
         TokenResponse response = authService.createToken(new LoginRequest(" PERSON@example.com ", "my-password"));
 
@@ -83,7 +85,7 @@ class AuthServiceTest {
         assertThat(response.tokenType()).isEqualTo("Bearer");
         assertThat(response.refreshToken()).isNotBlank();
         assertThat(response.refreshExpiresIn()).isEqualTo(Duration.ofDays(30).toSeconds());
-        assertThat(response.tenants()).containsExactly(new TenantInfo(23L, "Example Tenant"));
+        assertThat(response.tenants()).containsExactly(new TenantInfo(23L, "Example Tenant", "0000 UndefinedLocation"));
         verify(tenantRlsContext).setPlatformAdmin();
         verify(jwtEncoder).encode(any(JwtEncoderParameters.class));
     }
@@ -94,7 +96,7 @@ class AuthServiceTest {
         user.setId(17L);
         when(userRepository.findByEmail("person@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("my-password", "hashed-password")).thenReturn(true);
-        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAsc(17L)).thenReturn(List.of());
+        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAscTenant_LocationAsc(17L)).thenReturn(List.of());
 
         assertThatThrownBy(() -> authService.createToken(new LoginRequest("person@example.com", "my-password")))
                 .isInstanceOf(BadCredentialsException.class);
@@ -107,10 +109,12 @@ class AuthServiceTest {
         TenantUser membership = mock(TenantUser.class);
         Tenant tenant = mock(Tenant.class);
         when(userRepository.findById(17L)).thenReturn(Optional.of(user));
-        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAsc(17L)).thenReturn(List.of(membership));
+        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAscTenant_LocationAsc(17L))
+                        .thenReturn(List.of(membership));
         when(membership.getTenant()).thenReturn(tenant);
         when(tenant.getId()).thenReturn(23L);
         when(tenant.getName()).thenReturn("Example Tenant");
+        when(tenant.getLocation()).thenReturn("0000 UndefinedLocation");
         when(membership.getRole()).thenReturn(new Role("TENANT_ADMIN"));
 
         TenantTokenResponse response = authService.selectTenant(
@@ -130,7 +134,7 @@ class AuthServiceTest {
         User user = new User("person@example.com", "hashed-password");
         user.setId(17L);
         when(userRepository.findById(17L)).thenReturn(Optional.of(user));
-        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAsc(17L)).thenReturn(List.of());
+        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAscTenant_LocationAsc(17L)).thenReturn(List.of());
 
         assertThatThrownBy(() -> authService.selectTenant(initialToken(), new SelectTenantRequest(23L)))
                 .isInstanceOf(BadCredentialsException.class);
@@ -157,7 +161,7 @@ class AuthServiceTest {
         user.setPlatformAdmin(true);
         when(userRepository.findByEmail("platform@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("my-password", "hashed-password")).thenReturn(true);
-        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAsc(1L)).thenReturn(List.of());
+        when(tenantUserRepository.findAllByUser_IdOrderByTenant_NameAscTenant_LocationAsc(1L)).thenReturn(List.of());
 
         TokenResponse response = authService.createToken(new LoginRequest("platform@example.com", "my-password"));
 

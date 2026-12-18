@@ -142,14 +142,15 @@ public class AuthService {
 
     private List<TenantUser> findMemberships(User user) {
         tenantRlsContext.setPlatformAdmin();
-        return tenantUserRepository.findAllByUser_IdOrderByTenant_NameAsc(user.getId());
+        return tenantUserRepository.findAllByUser_IdOrderByTenant_NameAscTenant_LocationAsc(user.getId());
     }
 
     private static List<TenantInfo> tenantInfos(List<TenantUser> memberships) {
         return memberships.stream()
                 .map(membership -> new TenantInfo(
                         membership.getTenant().getId(),
-                        membership.getTenant().getName()))
+                        membership.getTenant().getName(),
+                        membership.getTenant().getLocation()))
                 .toList();
     }
 

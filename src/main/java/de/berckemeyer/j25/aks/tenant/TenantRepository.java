@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface TenantRepository extends JpaRepository<Tenant, Long> {
-    boolean existsByName(String name);
+    boolean existsByNameAndLocation(String name, String location);
 
     @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT tenant FROM Tenant tenant WHERE tenant.id = :tenantId")

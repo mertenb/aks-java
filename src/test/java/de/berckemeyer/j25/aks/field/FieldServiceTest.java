@@ -28,7 +28,7 @@ class FieldServiceTest {
 
     @Test
     void createRejectsFieldWithoutRequiredSize() {
-        when(tenantRepository.findById(1L)).thenReturn(Optional.of(new Tenant("tenant")));
+        when(tenantRepository.findById(1L)).thenReturn(Optional.of(new Tenant("tenant", "0000 UndefinedLocation")));
 
         assertThatThrownBy(() -> fieldService.create(1L, new Field()))
                 .isInstanceOf(ResponseStatusException.class)

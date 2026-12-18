@@ -44,14 +44,18 @@ public class TenantService {
     @Transactional
     public TenantResponse createTenant(CreateTenantRequest request) {
         String name = required(request.name(), "Tenant name");
+        String location = required(request.location(), "Tenant location");
         String email = required(request.adminEmail(), "Admin email").toLowerCase(Locale.ROOT);
         String password = required(request.adminPassword(), "Admin password");
         if (email.length() > 320 || email.chars().anyMatch(Character::isWhitespace)
                 || !email.contains("@") || email.startsWith("@") || email.endsWith("@")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Admin email is invalid");
         }
-        if (name.length() > 255) {
+        if (name.length() > 50) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tenant name is too long");
+        }
+        if (location.length() > 50) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tenant location is too long");
         }
         if (!PasswordPolicy.isValid(password)) {
             throw new ResponseStatusException(
@@ -60,19 +64,25 @@ public class TenantService {
         }
 
         tenantRlsContext.setPlatformAdmin();
-        if (tenantRepository.existsByName(name)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tenant name already exists");
+        if (tenantRepository.existsByNameAndLocation(name, location)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Tenant name and location already exist");
         }
         if (userRepository.existsByEmail(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Admin email already exists");
         }
 
-        Tenant tenant = tenantRepository.save(new Tenant(name));
+        Tenant tenant = tenantRepository.save(new Tenant(name, location));
         User admin = userRepository.save(new User(email, passwordEncoder.encode(password)));
         Role adminRole = roleRepository.findByName("TENANT_ADMIN")
                 .orElseThrow(() -> new IllegalStateException("TENANT_ADMIN role is missing"));
         tenantUserRepository.save(new TenantUser(tenant, admin, adminRole));
-        return new TenantResponse(tenant.getId(), tenant.getName(), admin.getId(), admin.getEmail());
+        return new TenantResponse(
+                tenant.getId(),
+                tenant.getName(),
+                tenant.getLocation(),
+                admin.getId(),
+                admin.getEmail());
     }
 
     @Transactional(readOnly = true)
@@ -87,6 +97,7 @@ public class TenantService {
         return new TenantResponse(
                 tenant.getId(),
                 tenant.getName(),
+                tenant.getLocation(),
                 admin == null ? null : admin.getUser().getId(),
                 admin == null ? null : admin.getUser().getEmail());
     }

@@ -1,4 +1,4 @@
 package de.berckemeyer.j25.aks.tenant;
 
-public record CreateTenantRequest(String name, String adminEmail, String adminPassword) {
+public record CreateTenantRequest(String name, String location, String adminEmail, String adminPassword) {
 }

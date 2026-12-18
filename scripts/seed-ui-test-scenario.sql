@@ -13,6 +13,10 @@
 --   user@beraterc      ist MEMBER in MandantC
 --   user@beratera-b-c  ist MEMBER in MandantA, MandantB und MandantC
 --
+-- Ein Betrieb wird über die Kombination aus Name und Ort identifiziert
+-- (uq_tenant_name_location). Das Script adressiert seine Zeilen deshalb
+-- immer über beide Spalten, damit gleichnamige Betriebe unberührt bleiben.
+--
 -- Passwort jedes Kontos: die eigene (klein geschriebene) E-Mail + "&99",
 -- z. B. admin@mandanta.de&99. Die Hashes sind fertige BCrypt-Hashes.
 --
@@ -37,7 +41,13 @@ DO $$
 DECLARE
     scenario RECORD;
 BEGIN
-    FOR scenario IN SELECT id FROM tenant WHERE name IN ('MandantA', 'MandantB', 'MandantC') LOOP
+    FOR scenario IN
+        SELECT id FROM tenant
+        WHERE (name, location) IN (
+            ('MandantA', '19067 Leezen'),
+            ('MandantB', '46509 Xanten'),
+            ('MandantC', '43459 Timbuktu'))
+    LOOP
         PERFORM set_config('app.tenant_id', scenario.id::text, TRUE);
         DELETE FROM action WHERE tenant_id = scenario.id;
         DELETE FROM field WHERE tenant_id = scenario.id;
@@ -48,7 +58,10 @@ END
 $$;
 
 DELETE FROM tenantuser
-WHERE tenant_id IN (SELECT id FROM tenant WHERE name IN ('MandantA', 'MandantB', 'MandantC'))
+WHERE tenant_id IN (SELECT id FROM tenant WHERE (name, location) IN (
+            ('MandantA', '19067 Leezen'),
+            ('MandantB', '46509 Xanten'),
+            ('MandantC', '43459 Timbuktu')))
    OR user_id IN (SELECT id FROM "user" WHERE email IN (
         'admin@mandanta.de', 'admin@mandantb.de', 'admin@mandantc.de',
         'user@beratera-b', 'user@beraterc', 'user@beratera-b-c'));
@@ -58,13 +71,20 @@ DELETE FROM "user" WHERE email IN (
     'admin@mandanta.de', 'admin@mandantb.de', 'admin@mandantc.de',
     'user@beratera-b', 'user@beraterc', 'user@beratera-b-c');
 
-DELETE FROM tenant WHERE name IN ('MandantA', 'MandantB', 'MandantC');
+DELETE FROM tenant
+WHERE (name, location) IN (
+    ('MandantA', '19067 Leezen'),
+    ('MandantB', '46509 Xanten'),
+    ('MandantC', '43459 Timbuktu');
 
 -- Sicherheitsnetz, falls die Rollen nicht per Migration angelegt wurden.
 INSERT INTO "role" (name) VALUES ('TENANT_ADMIN'), ('MEMBER')
 ON CONFLICT (name) DO NOTHING;
 
-INSERT INTO tenant (name) VALUES ('MandantA'), ('MandantB'), ('MandantC');
+INSERT INTO tenant (name, location) VALUES
+    ('MandantA', '19067 Leezen'),
+    ('MandantB', '46509 Xanten'),
+    ('MandantC', '43459 Timbuktu');
 
 INSERT INTO "user" (email, user_handle, password_hash, platform_admin) VALUES
     ('admin@mandanta.de',  '8f1b6f1e-0001-4a01-8a01-000000000001', '$2y$10$j7YCh8Ib8cJSBWcz6SyZnu7DnhjZT12VCJtA6o8Zgaa.sS2LzmX2C', FALSE),
@@ -77,17 +97,17 @@ INSERT INTO "user" (email, user_handle, password_hash, platform_admin) VALUES
 INSERT INTO tenantuser (tenant_id, user_id, role_id)
 SELECT t.id, u.id, r.id
 FROM (VALUES
-    ('MandantA', 'admin@mandanta.de', 'TENANT_ADMIN'),
-    ('MandantB', 'admin@mandantb.de', 'TENANT_ADMIN'),
-    ('MandantC', 'admin@mandantc.de', 'TENANT_ADMIN'),
-    ('MandantA', 'user@beratera-b',   'MEMBER'),
-    ('MandantB', 'user@beratera-b',   'MEMBER'),
-    ('MandantC', 'user@beraterc',     'MEMBER'),
-    ('MandantA', 'user@beratera-b-c', 'MEMBER'),
-    ('MandantB', 'user@beratera-b-c', 'MEMBER'),
-    ('MandantC', 'user@beratera-b-c', 'MEMBER')
-) AS seed(tenant_name, user_email, role_name)
-JOIN tenant t ON t.name = seed.tenant_name
+    ('MandantA', '19067 Leezen', 'admin@mandanta.de', 'TENANT_ADMIN'),
+    ('MandantB', '46509 Xanten', 'admin@mandantb.de', 'TENANT_ADMIN'),
+    ('MandantC', '43459 Timbuktu', 'admin@mandantc.de', 'TENANT_ADMIN'),
+    ('MandantA', '19067 Leezen', 'user@beratera-b',   'MEMBER'),
+    ('MandantB', '46509 Xanten', 'user@beratera-b',   'MEMBER'),
+    ('MandantC', '43459 Timbuktu', 'user@beraterc',     'MEMBER'),
+    ('MandantA', '19067 Leezen', 'user@beratera-b-c', 'MEMBER'),
+    ('MandantB', '46509 Xanten', 'user@beratera-b-c', 'MEMBER'),
+    ('MandantC', '43459 Timbuktu', 'user@beratera-b-c', 'MEMBER')
+) AS seed(tenant_name, tenant_location, user_email, role_name)
+JOIN tenant t ON t.name = seed.tenant_name AND t.location = seed.tenant_location
 JOIN "user" u ON u.email = seed.user_email
 JOIN "role" r ON r.name = seed.role_name;
 
@@ -96,13 +116,17 @@ JOIN "role" r ON r.name = seed.role_name;
 SELECT
     t.id AS tenant_id,
     t.name AS tenant,
+    t.location,
     u.email,
     tu_role.name AS role
 FROM tenant t
 JOIN tenantuser tu ON tu.tenant_id = t.id
 JOIN "user" u ON u.id = tu.user_id
 JOIN "role" tu_role ON tu_role.id = tu.role_id
-WHERE t.name IN ('MandantA', 'MandantB', 'MandantC')
+WHERE (t.name, t.location) IN (
+    ('MandantA', '19067 Leezen'),
+    ('MandantB', '46509 Xanten'),
+    ('MandantC', '43459 Timbuktu'))
 ORDER BY t.name, tu_role.name, u.email;
 
 COMMIT;

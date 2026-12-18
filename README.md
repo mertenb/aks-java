@@ -92,7 +92,7 @@ Das Passwort wird mit BCrypt gespeichert und muss 12 oder mehr Zeichen sowie hö
 
 ## Tabellen und Rollen
 
-- `tenant`: Mandanten
+- `tenant`: Mandanten mit Name und Ort; die Kombination aus Name und Ort ist eindeutig
 - `"user"`: globale Benutzerkonten mit E-Mail, BCrypt-Passworthash und Plattform-Admin-Kennzeichen
 - `"role"`: globale Rollen `TENANT_ADMIN` und `MEMBER`
 - `tenantuser`: Zuordnung von Benutzer, Tenant und Rolle
@@ -125,10 +125,10 @@ Die Zugangsdaten und Token sind in der Environment als Secret-Variablen markiert
 ```bash
 curl -i -X POST http://localhost:8080/api/auth/register \
   -H 'Content-Type: application/json' \
-  -d '{"tenantName":"demo","email":"admin@example.com","password":"mindestens-12-Zeichen"}'
+  -d '{"tenantName":"demo","tenantLocation":"0000 UndefinedLocation","email":"admin@example.com","password":"mindestens-12-Zeichen"}'
 ```
 
-The response is `201 Created` and includes the tenant ID, name, and administrator email. Tenant names and user emails must be unique; the password policy described above applies.
+The response is `201 Created` and includes the tenant ID, name, location, and administrator email. The combination of tenant name and location must be unique, and user emails must be unique; the password policy described above applies.
 
 ### Plattform-Admin
 
@@ -138,10 +138,10 @@ The response is `201 Created` and includes the tenant ID, name, and administrato
 curl -i -X POST http://localhost:8080/api/tenants \
   -H "Authorization: Bearer $PLATFORM_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"name":"demo","adminEmail":"admin@example.com","adminPassword":"mindestens-12-Zeichen"}'
+  -d '{"name":"demo","location":"0000 UndefinedLocation","adminEmail":"admin@example.com","adminPassword":"mindestens-12-Zeichen"}'
 ```
 
-Die Antwort enthält Tenant-ID und Admin-ID; der Status ist `201 Created`. Ein Plattform-Admin kann außerdem mit `POST /api/tenants/{tenantId}/users` weitere Mitglieder anlegen.
+Die Antwort enthält Tenant-ID, Name, Ort und Admin-ID; der Status ist `201 Created`. Ein Plattform-Admin kann außerdem mit `POST /api/tenants/{tenantId}/users` weitere Mitglieder anlegen.
 
 ### Login und Tenant-JWT
 

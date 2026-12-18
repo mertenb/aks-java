@@ -39,7 +39,7 @@ class TenantUserServiceTest {
 
     @Test
     void addCreatesUserWithHashedPasswordAndTenantRole() {
-        Tenant tenant = new Tenant("tenant-a");
+            Tenant tenant = new Tenant("tenant-a", "0000 UndefinedLocation");
         Role role = new Role("MEMBER");
         when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
         when(tenantUserRepository.findByTenant_IdAndUser_Email(1L, "new@example.com")).thenReturn(Optional.empty());
@@ -64,7 +64,8 @@ class TenantUserServiceTest {
     void refusesToDemoteTheOnlyTenantAdmin() {
         TenantUser membership = mock(TenantUser.class);
         Role adminRole = new Role("TENANT_ADMIN");
-        when(tenantRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(new Tenant("tenant-a")));
+        when(tenantRepository.findByIdForUpdate(1L))
+                        .thenReturn(Optional.of(new Tenant("tenant-a", "0000 UndefinedLocation")));
         when(tenantUserRepository.findByTenant_IdAndUser_Id(1L, 2L)).thenReturn(Optional.of(membership));
         when(membership.getRole()).thenReturn(adminRole);
         when(roleRepository.findByName("MEMBER")).thenReturn(Optional.of(new Role("MEMBER")));

@@ -27,7 +27,11 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<TenantResponse> register(@RequestBody RegisterRequest request) {
         TenantResponse tenant = tenantService.createTenant(
-                new CreateTenantRequest(request.tenantName(), request.email(), request.password()));
+                new CreateTenantRequest(
+                        request.tenantName(),
+                        request.tenantLocation(),
+                        request.email(),
+                        request.password()));
         return ResponseEntity.status(HttpStatus.CREATED).body(tenant);
     }
 

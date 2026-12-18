@@ -5,14 +5,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,6 +24,7 @@ import de.berckemeyer.j25.aks.auth.RefreshRequest;
 import de.berckemeyer.j25.aks.auth.RegisterRequest;
 import de.berckemeyer.j25.aks.user.User;
 import de.berckemeyer.j25.aks.user.UserRepository;
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -84,7 +84,11 @@ class AksApplicationTests {
 	    MvcResult registration = mockMvc.perform(post("/api/auth/register")
 	                    .contentType(MediaType.APPLICATION_JSON)
 	                    .content(objectMapper.writeValueAsString(
-	                            new RegisterRequest("Workspace " + System.nanoTime(), email, password))))
+						new RegisterRequest(
+								"Workspace " + System.nanoTime(),
+								"0000 UndefinedLocation",
+								email,
+								password))))
 	            .andExpect(status().isCreated())
 	            .andReturn();
 	    Long tenantId = objectMapper.readTree(registration.getResponse().getContentAsString())
