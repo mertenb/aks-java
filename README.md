@@ -4,7 +4,7 @@ Spring-Boot-REST-API mit JWT-Authentifizierung, Tenants und PostgreSQL Row-Level
 
 ## Voraussetzungen und Datenbankrollen
 
-Datenbankname und Anwendungsschema werden über `POSTGRES_DB` und `POSTGRES_SCHEMA` in `.env` konfiguriert. Die Vorgabewerte sind `aks` und `app`; die SQL-Beispiele unten verwenden diese Werte. Flyway und die Anwendung verwenden absichtlich unterschiedliche Datenbankrollen:
+Datenbankname und Anwendungsschema werden über Umgebungsvariablen `POSTGRES_DB` und `POSTGRES_SCHEMA` (hier in `.envrc` über das Tool 'direnv') konfiguriert. Die Vorgabewerte sind `aks` und `app`; die SQL-Beispiele unten verwenden diese Werte. Flyway und die Anwendung verwenden absichtlich unterschiedliche Datenbankrollen:
 
 - `aks_migrator`: Eigentümer des Schemas und der Migrationstabellen; nur für Flyway
 - `aks_app`: Laufzeitrolle ohne `SUPERUSER`, `BYPASSRLS`, Eigentümerschaft an Anwendungstabellen oder Mitgliedschaft in `aks_migrator`
@@ -17,6 +17,10 @@ Für eine neue, leere Installation zuerst als PostgreSQL-Administrator mit der W
 
 ```bash
 psql -d postgres
+```
+ggf. bei peer auth:
+```bash
+sudo -u postgres psql -d postgres
 ```
 
 ```sql

@@ -18,7 +18,7 @@ public class Tenant extends AuditableEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(length = 50, nullable = false) // DATEV limit is also 50 char 
+    @Column(length = 50, nullable = false) // DATEV limit ist auch 50 char 
     private String name;
 
     @Column(length = 50, nullable = false)
