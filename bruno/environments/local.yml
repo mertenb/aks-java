@@ -17,11 +17,11 @@ variables:
   - name: actionName
     value: open
   - name: superAdminEmail
-    value: platformadmin@berckemeyer.de
+    value: "{{process.env.PLATFORM_ADMIN_EMAIL}}"
   - name: demoTenantDomain
     value: demo-mandant.de
   - name: superAdminPassword
-    value: "{{process.env.superAdminPassword}}"
+    value: "{{process.env.PLATFORM_ADMIN_PASSWORD}}"
   - name: demoTenantAdminPassword
     value: "{{process.env.demoTenantAdminPassword}}"
   - secret: true

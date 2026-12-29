@@ -15,6 +15,6 @@ export POSTGRES_MIGRATION_PASSWORD=replace-with-aks-migrator-password
 export JWT_SECRET=         replace with output from following call: <openssl rand -base64 32>
 export JWT_ISSUER=aks
 
-# Optional: set both values to bootstrap the platform admin on first startup
-# export PLATFORM_ADMIN_EMAIL=
-# export PLATFORM_ADMIN_PASSWORD=
+# platform admin will be created if not exist (default on first startup)
+export PLATFORM_ADMIN_EMAIL=
+export PLATFORM_ADMIN_PASSWORD=
