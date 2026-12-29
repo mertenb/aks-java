@@ -35,9 +35,6 @@ public class PlatformAdminBootstrap implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (email.isBlank() && password.isBlank()) {
-            return;
-        }
         if (email.isBlank() || password.isBlank()) {
             throw new IllegalStateException("Set both PLATFORM_ADMIN_EMAIL and PLATFORM_ADMIN_PASSWORD to bootstrap");
         }
@@ -50,14 +47,19 @@ public class PlatformAdminBootstrap implements ApplicationRunner {
                 || !normalizedEmail.contains("@") || normalizedEmail.startsWith("@") || normalizedEmail.endsWith("@")) {
             throw new IllegalStateException("PLATFORM_ADMIN_EMAIL is invalid");
         }
+
+        if (userRepository.findAll().stream().anyMatch(User::isPlatformAdmin)) {
+            return;
+        }
+
         User user = userRepository.findByEmail(normalizedEmail).orElse(null);
-        if (user == null) {
-            User platformAdmin = new User(normalizedEmail, passwordEncoder.encode(password));
-            platformAdmin.setPlatformAdmin(true);
-            userRepository.save(platformAdmin);
-            logger.info("Created platform admin account for {}", normalizedEmail);
-        } else if (!user.isPlatformAdmin()) {
+        if (user != null) {
             throw new IllegalStateException("The configured platform-admin email belongs to a non-admin user");
         }
+
+        User platformAdmin = new User(normalizedEmail, passwordEncoder.encode(password));
+        platformAdmin.setPlatformAdmin(true);
+        userRepository.save(platformAdmin);
+        logger.info("Created platform admin account for {}", normalizedEmail);
     }
 }
