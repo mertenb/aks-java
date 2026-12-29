@@ -1,0 +1,41 @@
+info:
+  name: Login Berater A+B+C
+  type: http
+  seq: 9
+
+# Anmeldedaten entsprechen scripts/seed-ui-test-scenario.sql:
+# user@beratera-b-c / user@beratera-b-c&99 (MEMBER in MandantA, MandantB und MandantC).
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/token"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "user@beratera-b-c",
+        "password": "user@beratera-b-c&99"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() >= 200 && res.getStatus() < 300) {
+          const body = res.getBody();
+          if (!body || !body.accessToken || !body.refreshToken) {
+            throw new Error("Login response did not contain accessToken and refreshToken.");
+          }
+
+          bru.setEnvVar("accessToken", body.accessToken);
+          bru.setEnvVar("refreshToken", body.refreshToken);
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

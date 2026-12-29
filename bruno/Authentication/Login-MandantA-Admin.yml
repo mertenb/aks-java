@@ -1,0 +1,41 @@
+info:
+  name: Login MandantA Admin
+  type: http
+  seq: 4
+
+# Anmeldedaten entsprechen scripts/seed-ui-test-scenario.sql:
+# admin@mandanta.de / admin@mandanta.de&99 (TENANT_ADMIN in MandantA).
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/token"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "admin@mandanta.de",
+        "password": "admin@mandanta.de&99"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() >= 200 && res.getStatus() < 300) {
+          const body = res.getBody();
+          if (!body || !body.accessToken || !body.refreshToken) {
+            throw new Error("Login response did not contain accessToken and refreshToken.");
+          }
+
+          bru.setEnvVar("accessToken", body.accessToken);
+          bru.setEnvVar("refreshToken", body.refreshToken);
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -6,6 +6,7 @@
 -- nur db/migration/common und db/migration/postgresql).
 --
 -- Inhalt:
+--   Plattform-Admin -> platformadmin@berckemeyer.de (ohne Tenant)
 --   Tenant  MandantA -> admin@mandanta.de        (TENANT_ADMIN)
 --   Tenant  MandantB -> admin@mandantb.de        (TENANT_ADMIN)
 --   Tenant  MandantC -> admin@mandantc.de        (TENANT_ADMIN)
@@ -17,8 +18,14 @@
 -- (uq_tenant_name_location). Das Script adressiert seine Zeilen deshalb
 -- immer über beide Spalten, damit gleichnamige Betriebe unberührt bleiben.
 --
--- Passwort jedes Kontos: die eigene (klein geschriebene) E-Mail + "&99",
+-- Passwort jedes Mandanten-Kontos: die eigene (klein geschriebene) E-Mail + "&99",
 -- z. B. admin@mandanta.de&99. Die Hashes sind fertige BCrypt-Hashes.
+--
+-- Passwort des Plattform-Admins: lwqerp3ua4qerdwq24adsf (identisch mit
+-- PLATFORM_ADMIN_PASSWORD in .envrc und superAdminPassword in bruno/.env).
+-- Er wird hier mit angelegt, weil reset-database.sql alle Tabellen löscht und
+-- PlatformAdminBootstrap nur beim Start mit gesetzten PLATFORM_ADMIN_*-Variablen
+-- provisioniert.
 --
 -- Details und Aufruf: siehe scripts/README.md
 -- ---------------------------------------------------------------------------
@@ -63,11 +70,13 @@ WHERE tenant_id IN (SELECT id FROM tenant WHERE (name, location) IN (
             ('MandantB', '46509 Xanten'),
             ('MandantC', '43459 Timbuktu')))
    OR user_id IN (SELECT id FROM "user" WHERE email IN (
+        'platformadmin@berckemeyer.de',
         'admin@mandanta.de', 'admin@mandantb.de', 'admin@mandantc.de',
         'user@beratera-b', 'user@beraterc', 'user@beratera-b-c'));
 
 -- refresh_token hängt per ON DELETE CASCADE an "user".
 DELETE FROM "user" WHERE email IN (
+    'platformadmin@berckemeyer.de',
     'admin@mandanta.de', 'admin@mandantb.de', 'admin@mandantc.de',
     'user@beratera-b', 'user@beraterc', 'user@beratera-b-c');
 
@@ -87,6 +96,7 @@ INSERT INTO tenant (name, location) VALUES
     ('MandantC', '43459 Timbuktu');
 
 INSERT INTO "user" (email, user_handle, password_hash, platform_admin) VALUES
+    ('platformadmin@berckemeyer.de', '8f1b6f1e-0001-4a01-8a01-000000000000', '$2y$10$2kVid67QrlQSu.QO.aZ7FeZot8vB/jCrBwmYV1EezygnUmoCuY1hu', TRUE),
     ('admin@mandanta.de',  '8f1b6f1e-0001-4a01-8a01-000000000001', '$2y$10$j7YCh8Ib8cJSBWcz6SyZnu7DnhjZT12VCJtA6o8Zgaa.sS2LzmX2C', FALSE),
     ('admin@mandantb.de',  '8f1b6f1e-0001-4a01-8a01-000000000002', '$2y$10$vX9qKQ70FX9vnM6KLOBSL.W0VWn83oUJX7DrOUFRolxyM/CtIE5FK', FALSE),
     ('admin@mandantc.de',  '8f1b6f1e-0001-4a01-8a01-000000000003', '$2y$10$wRzSoam.aG/xdRWLa8sp1eSHFOzOg8nMn8Eqgs9YxLDVoPeXn0Cq6', FALSE),
